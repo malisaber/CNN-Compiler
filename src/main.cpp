@@ -25,6 +25,7 @@ int main											(
 	size_t								report		=	0;
 	bool								help_report	=	false;
 	bool								rearrange	=	false;
+	bool								minimal		=	false;
 	std::filesystem::path				Net_Filex	=	"";		// Network to compile
 	std::filesystem::path				Hal_Direc	=	"";		//Materials;
 	std::filesystem::path				Dmp_Direc	=	"";		//Dump directory";
@@ -38,6 +39,7 @@ int main											(
 	app.add_option	("-v,--verbose", 				verbose, 		"Verbosity level"																);
 	app.add_option	("-p,--report",					report,			"Generate Reports, for more info, run -help-report"								);
 	app.add_flag	("-a,--data-rearrange",			rearrange,		"run Data Rearrengment Engine to generate the necessary files for simulation"	);
+	app.add_flag	("-m,--minimal",				minimal,		"Generate Minimal UART messages"												);
 	app.add_option	("-n,--network",				Net_Filex,		"Network definition file (JSON)"												);
 	app.add_option	("-l,--hal-dir",				Hal_Direc,		"Hardware Abstraction Layer directory"											);
 	app.add_option	("-d,--dump-dir",				Dmp_Direc,		"Dump directory"																);
@@ -88,7 +90,7 @@ int main											(
 	compiler.Add_Output_Directory	(Out_Direc);
 	compiler.Add_Dram_Directory		(Drm_Direc);
 	compiler.Add_Data_Gen_Directory	(Inp_names, Wgt_names);
-	compiler.Compile				(verbose, rearrange);
+	compiler.Compile				(verbose, rearrange, minimal);
 	compiler.Report					(report);
 	std::chrono::steady_clock::time_point end = std::chrono::steady_clock::now();
 

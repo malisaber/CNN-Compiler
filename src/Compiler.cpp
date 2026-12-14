@@ -37,7 +37,8 @@ Compiler::~Compiler									()
 
 void	Compiler::Compile							(
 														int verbose, 
-														bool rearrange)
+														bool rearrange,
+														bool minimal)
 {
 	if (!Added_Lyr)			throw std::runtime_error("No Layers were added to the network;\nPlrase add some layers using ""Add_Layer_to_Notwork"" member.\n");
 	if (!Added_Dir)			throw std::runtime_error("No Dump Directory were added;\nPlrase add a Dump directory using ""Add_Dump_Directory"" member.\n");
@@ -61,7 +62,7 @@ void	Compiler::Compile							(
 	Allocate(verbose);
 
 	// Code Geneneration
-	Generate_Codes(verbose);
+	Generate_Codes(verbose, minimal);
 	
 	// Marking as compiled
 	Compiled = true;
@@ -453,7 +454,8 @@ void	Compiler::Allocate							(
 
 // Generats the code
 void	Compiler::Generate_Codes					(
-														int verbose)
+														int verbose,
+														bool minimal)
 {
 	// Code Geneneration
 	if (verbose>0)	
@@ -463,7 +465,7 @@ void	Compiler::Generate_Codes					(
 
 	Code_Gen_Eng->Extract_PE_Execution_Info(Dpnd_Log_Eng);
 
-	Code_Gen_Eng->Code_Wizard(Dpnd_Log_Eng, Data_Log_Eng, Network, CG_Matr_file, CG_Outp_dest, --verbose);
+	Code_Gen_Eng->Code_Wizard(Dpnd_Log_Eng, Data_Log_Eng, Network, CG_Matr_file, CG_Outp_dest, --verbose, minimal);
 	
 	if (verbose>0)	
 	{

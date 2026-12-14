@@ -111,7 +111,8 @@ bool Code_Generator::Code_Wizard					(
 														NETWORK* network,
 														std::filesystem::path Mtr_fname,
 														std::filesystem::path Out_fname,
-														int verbose)
+														int verbose,
+														bool minimal)
 {
 	if (!Extracted)
 		return false;
@@ -120,7 +121,7 @@ bool Code_Generator::Code_Wizard					(
 	Modify_All(DataL);
 	
 	// Generate Codes.
-	Generate_Codes(DpndL, DataL, network, Mtr_fname, Out_fname, verbose);
+	Generate_Codes(DpndL, DataL, network, Mtr_fname, Out_fname, verbose, minimal);
 
 	return true;
 }
@@ -934,7 +935,8 @@ void Code_Generator::Generate_Codes					(
 														NETWORK* network,
 														std::filesystem::path Mtr_fname,
 														std::filesystem::path Out_fname,
-														int verbose)
+														int verbose,
+														bool minimal)
 {
 	// Generating the initialization functions, every thing shoud kept simple as fuck.
 	// copying the basic files
@@ -980,7 +982,7 @@ void Code_Generator::Generate_Codes					(
 		std::cout << "[6/7]\t\tGenerating Main.cpp Source file:" << std::endl;
 	}
 
-	Generate_Main_P1(files_main);
+	Generate_Main_P1(files_main, minimal);
 	
 
 	// Generate "Platform_Execute_Layer" function
@@ -991,7 +993,7 @@ void Code_Generator::Generate_Codes					(
 
 	for (size_t lvl = 0; lvl < CG_PEs.size(); lvl++)
 		if (!CG_PEs[lvl].empty())
-			Generate_Platform_Execute_Layer_lvl(files_main, lvl);
+			Generate_Platform_Execute_Layer_lvl(files_main, lvl, minimal);
 
 	// Generate "Platform_Peripheral_Layer" function
 	if (verbose > 1)
@@ -1001,7 +1003,7 @@ void Code_Generator::Generate_Codes					(
 
 	for (size_t lvl = 0; lvl < CG_MPDRs.size(); lvl++)
 		if (!CG_MPDRs[lvl].empty())
-			Generate_Platform_Peripheral_Layer_lvl(DpndL, DataL, network, files_main, lvl);
+			Generate_Platform_Peripheral_Layer_lvl(DpndL, DataL, network, files_main, lvl, minimal);
 
 	//// Generate "Platform_Execute_Layer_node" function
 	//for (size_t lvl = 0; lvl < CG_PEs.size(); lvl++)
@@ -1010,7 +1012,7 @@ void Code_Generator::Generate_Codes					(
 	//			Generate_Platform_Execute_Layer_bl(DataL, files_main, lvl, bline);
 
 	// Generate "Platform_Execute_BseLine" function
-	Generate_Platform_Execute_BseLine(files_main);
+	Generate_Platform_Execute_BseLine(files_main, minimal);
 
 
 	// Generate "Platform_Execute" neccessary data block
@@ -1035,7 +1037,7 @@ void Code_Generator::Generate_Codes					(
 
 
 	// Last part of the main function
-	Generate_Main_P2(files_main);
+	Generate_Main_P2(files_main, minimal);
 
 
 	files_main .close();
@@ -1111,7 +1113,8 @@ void Code_Generator::Copy_File						(
 // - main(): initialize counters, callbacks, system control, interrupts, timer,
 //   and calls per-level execute/peripheral functions before looping forever.
 void Code_Generator::Generate_Main_P1				(
-														std::ofstream& files_out)
+														std::ofstream& files_out,
+														bool minimal)
 {
 	Data_H_file	<< "#include \"common.h\""														<< std::endl << std::endl << std::endl;
 	Data_C_file	<< "#include \"Data.h\""														<< std::endl << std::endl << std::endl;
@@ -1258,17 +1261,24 @@ void Code_Generator::Generate_Main_P1				(
 void Code_Generator::Generate_Platform_Execute_Layer_lvl(
 														//Data_Logger* DataL,
 														std::ofstream& files_out,
-														size_t lvl)
+														size_t lvl,
+														bool minimal)
 {
 	files_out	<< "void Platform_Execute_Layer_" << lvl << "()"								<< std::endl;
 	files_out	<< "{"																			<< std::endl;
 	files_out	<< "\t//"																		<< std::endl;
 	files_out	<< "\t//	Platform Execute Layer " << lvl										<< std::endl;
 	files_out	<< "\t//"																		<< std::endl;
-	files_out	<< "\tuart.writeString(\"Start Executing layer " << lvl << ".\\n\");"			<< std::endl;
+	if (!minimal)
+		files_out	<< "\tuart.writeString(\"Start Executing layer " << lvl << ":\\n\");"		<< std::endl;
+	else
+		files_out	<< "\tuart.writeString(\"L" << lvl << ":\\n\");"		<< std::endl;
 	files_out	<< "\tfor (unsigned int bls=0; bls < Capacity_lvl_" << lvl << "; bls++)"		<< std::endl;
 	files_out	<< "\t{"																		<< std::endl;
-	files_out	<< "\t\tuart.fprint(\"\\n\\tBaseline \%u of \%u:\\n\", bls, Capacity_lvl_";
+	if (!minimal)
+		files_out	<< "\t\tuart.fprint(\"\\n\\tBaseline \%u of \%u:\\n\", bls, Capacity_lvl_";
+	else
+		files_out	<< "\t\tuart.fprint(\"\\n\\tB\%u/\%u:\\n\", bls, Capacity_lvl_";
 	files_out	<< lvl << ");"																	<< std::endl;
 	files_out	<< "\t\tPlatform_Execute_BseLine(EXE_Bline_cntr++);"							<< std::endl;
 	files_out	<< "\t}"																		<< std::endl;
@@ -1285,7 +1295,8 @@ void Code_Generator::Generate_Platform_Execute_Layer_bl(
 														Data_Logger* DataL,
 														std::ofstream& files_out,
 														size_t lvl,
-														size_t bline)
+														size_t bline,
+														bool minimal)
 {
 	size_t bl = bline;
 
@@ -1381,8 +1392,11 @@ void Code_Generator::Generate_Platform_Execute_Layer_bl(
 	files_out	<< "\t/*\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\"		<< std::endl;
 	files_out	<< "\t	Wait for Completion"	 												<< std::endl;
 	files_out	<< "\t/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/*/ "		<< std::endl;
-	files_out	<< "\tuart.writeString(\"\\t\\tDone Initializing.\\n\");"						<< std::endl;
-	files_out	<< "\tuart.writeString(\"\\t\\tNow waiting.\\n\");"								<< std::endl;
+	if (!minimal)
+		files_out	<< "\tuart.writeString(\"\\t\\tDone Initializing.\\n\");"					<< std::endl;
+	
+	if (!minimal)
+		files_out	<< "\tuart.writeString(\"\\t\\tNow waiting.\\n\");"							<< std::endl;
 	files_out	<< "\twhile(EXE_Done_Cntr < " << CG_PEs[lvl][bline].size() << ") {}"			<< std::endl  << std::endl << std::endl;
 
 
@@ -1415,7 +1429,8 @@ void Code_Generator::Generate_Platform_Execute_Layer_bl(
 
 // Emit Platform_Execute_BseLine for all baselines.
 void Code_Generator::Generate_Platform_Execute_BseLine(
-														std::ofstream& files_out)
+														std::ofstream& files_out,
+														bool minimal)
 {
 	files_out	<< "void Platform_Execute_BseLine (unsigned int bline)"							<< std::endl;
 	files_out	<< "{"																			<< std::endl;
@@ -1509,8 +1524,10 @@ void Code_Generator::Generate_Platform_Execute_BseLine(
 	files_out	<< "\t/*\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\"		<< std::endl;
 	files_out	<< "\t	Wait for Completion"	 												<< std::endl;
 	files_out	<< "\t/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/*/ "		<< std::endl;
-	files_out	<< "\tuart.writeString(\"\\t\\tDone Initializing.\\n\");"						<< std::endl;
-	files_out	<< "\tuart.writeString(\"\\t\\tNow waiting.\\n\");"								<< std::endl;
+	if (!minimal)
+		files_out	<< "\tuart.writeString(\"\\t\\tDone Initializing.\\n\");"					<< std::endl;
+	if (!minimal)
+		files_out	<< "\tuart.writeString(\"\\t\\tNow waiting.\\n\");"							<< std::endl;
 	files_out	<< "\twhile(EXE_Done_Cntr < Capacity[bline]) {}"								<< std::endl << std::endl << std::endl;
 
 
@@ -1551,14 +1568,18 @@ void Code_Generator::Generate_Platform_Peripheral_Layer_lvl(
 														Data_Logger* DataL,
 														NETWORK* network,
 														std::ofstream& files_out,
-														size_t lvl)
+														size_t lvl,
+														bool minimal)
 {
 	files_out	<< "void Platform_Peripheral_Layer_" << lvl << "()"								<< std::endl;
 	files_out	<< "{"																			<< std::endl;
 	files_out	<< "\t//"																		<< std::endl;
 	files_out	<< "\t//	Platform Peripheral Layer " << lvl									<< std::endl;
 	files_out	<< "\t//"																		<< std::endl;
-	files_out	<< "\t\tuart.writeString(\"Start Executing Peripheral layer "<<lvl<<".\\n\");"	<< std::endl;
+	if (!minimal)
+		files_out<< "\t\tuart.writeString(\"Start Executing Peripheral layer "<<lvl<<".\\n\");"	<< std::endl;
+	else
+		files_out<< "\t\tuart.writeString(\"P" << lvl <<":\\n\");"								<< std::endl;
 
 	std::vector<std::vector<size_t>> All_BLs;
 	size_t Bl_cntr(0);
@@ -1589,7 +1610,10 @@ void Code_Generator::Generate_Platform_Peripheral_Layer_lvl(
 	files_out	<< "\tfor (unsigned int bls = 0; bls < MPDR_Baseline_Count_lvl_"<<lvl<<"; bls++)"	<< std::endl;
 	files_out	<< "\t{"																			<< std::endl;
 	files_out	<< std::dec;
-	files_out	<< "\t\tuart.fprint(\"\\n\\tBaseline \%u of \%u:\\n\", bls, ";
+	if (!minimal)
+		files_out	<< "\t\tuart.fprint(\"\\n\\tBaseline \%u of \%u:\\n\", bls, ";
+	else
+		files_out	<< "\t\tuart.fprint(\"\\n\\tB\%u/\%u:\\n\", bls, ";
 	files_out	<< "MPDR_Baseline_Count_lvl_" << lvl << ");"										<< std::endl;
 	files_out	<< "\t\tPRI_Done_Cntr = 0;"															<< std::endl;
 	files_out	<< "\t\tunsigned int Max_count = MPDR_Thread_Counts_lvl_"	<< lvl << "[bls];"		<< std::endl << std::endl;
@@ -1609,7 +1633,8 @@ void Code_Generator::Generate_Platform_Peripheral_Layer_lvl(
 // - DMA_CallBack schedules the next transfer and re-registers itself.
 // - EXT_INT handlers dispatch via the interrupt vector table.
 void Code_Generator::Generate_Main_P2				(
-														std::ofstream& files_out)
+														std::ofstream& files_out,
+														bool minimal)
 {
 	files_out	<< "void intr_PC		(unsigned int intr_addr)"								<< std::endl;
 	files_out	<< "{"																			<< std::endl;
@@ -1617,24 +1642,31 @@ void Code_Generator::Generate_Main_P2				(
 	files_out	<< "\t// ok, what does it want to do?"											<< std::endl;
 	files_out	<< "\t// i guasee it is open to furture developments"							<< std::endl;
 	files_out	<< "\tPC_INT_Cntr++;"															<< std::endl;
-	files_out	<< "\tuart.fprint(\"[IRQ] PC requested an interrupt.\\n\");"					<< std::endl;
+	if (!minimal)
+		files_out	<< "\tuart.fprint(\"[IRQ] Host PC requested an interrupt.\\n\");"			<< std::endl;
+	else
+		files_out	<< "\tuart.fprint(\"I-H.\\n\");"											<< std::endl;
 	files_out	<< "}"																			<< std::endl << std::endl << std::endl;
 	files_out	<< "void intr_TBE		(unsigned int intr_addr)"								<< std::endl;
 	files_out	<< "{"																			<< std::endl;
-	files_out	<< "\tuart.fprint(\"[IRQ] TBE requested an interrupt.\\n\");"					<< std::endl;
+	if (!minimal)
+		files_out	<< "\tuart.fprint(\"[IRQ] TBE requested an interrupt.\\n\");"				<< std::endl;
 	files_out	<< "}"																			<< std::endl << std::endl << std::endl;
 	files_out	<< "void intr_RBF		(unsigned int intr_addr)"								<< std::endl;
 	files_out	<< "{"																			<< std::endl;
-	files_out	<< "\tuart.fprint(\"[IRQ] RBF requested an interrupt.\\n\");"					<< std::endl;
+	if (!minimal)
+		files_out	<< "\tuart.fprint(\"[IRQ] RBF requested an interrupt.\\n\");"				<< std::endl;
 	//files_out	<< "\tRecieve_Buffer_Full_interrupt_handler();"									<< std::endl;
 	files_out	<< "}"																			<< std::endl << std::endl << std::endl;
 	files_out	<< "void intr_TXD		(unsigned int intr_addr)"								<< std::endl;
 	files_out	<< "{"																			<< std::endl;
-	files_out	<< "\tuart.fprint(\"[IRQ] TXD requested an interrupt.\\n\");"					<< std::endl;
+	if (!minimal)
+		files_out	<< "\tuart.fprint(\"[IRQ] TXD requested an interrupt.\\n\");"				<< std::endl;
 	files_out	<< "}"																			<< std::endl << std::endl << std::endl;
 	files_out	<< "void intr_RXD		(unsigned int intr_addr)"								<< std::endl;
 	files_out	<< "{"																			<< std::endl;
-	files_out	<< "\tuart.fprint(\"[IRQ] RXD requested an interrupt.\\n\");"					<< std::endl;
+	if (!minimal)
+		files_out	<< "\tuart.fprint(\"[IRQ] RXD requested an interrupt.\\n\");"				<< std::endl;
 	files_out	<< "}"																			<< std::endl << std::endl << std::endl;
 	files_out	<< "void intr_Timer		(unsigned int intr_addr)"								<< std::endl;
 	files_out	<< "{"																			<< std::endl;
@@ -1642,7 +1674,10 @@ void Code_Generator::Generate_Main_P2				(
 	files_out	<< "\t// Once more, I DO NOT know what to do."									<< std::endl;
 	files_out	<< "\t// just generate it because i can generate it"							<< std::endl;
 	files_out	<< "\t// ok, let increment a counter :D "										<< std::endl;
-	files_out	<< "\tuart.fprint(\"[IRQ] TIMER \%u requested an interrupt.\\n\", which);"		<< std::endl;
+	if (!minimal)
+		files_out	<< "\tuart.fprint(\"[IRQ] TIMER \%u requested an interrupt.\\n\", which);"	<< std::endl;
+	else
+		files_out	<< "\tuart.fprint(\"I-T\%u.\\n\", which);"									<< std::endl;
 	files_out	<< "\tif (++TIMER_INT_Cntr == 1000)"											<< std::endl;
 	files_out	<< "\t{"																		<< std::endl;
 	files_out	<< "\t\tTIMER_INT_Cntr = 0;"													<< std::endl;
@@ -1652,7 +1687,10 @@ void Code_Generator::Generate_Main_P2				(
 	files_out	<< "void intr_MPDR		(unsigned int intr_addr)"								<< std::endl;
 	files_out	<< "{"																			<< std::endl;
 	files_out	<< "\tunsigned int which = intr_addr & 0xF;"									<< std::endl;
-	files_out	<< "\tuart.fprint(\"[IRQ] MPDR \%u requested an interrupt.\\n\", which);"		<< std::endl;
+	if (!minimal)
+		files_out	<< "\tuart.fprint(\"[IRQ] MPDR \%u requested an interrupt.\\n\", which);"	<< std::endl;
+	else
+		files_out	<< "\tuart.fprint(\"I-M\%u.\\n\", which);"									<< std::endl;
 	files_out	<< "\tPRI_Done_Cntr++;"															<< std::endl;
 	files_out	<< "\tMPDR_Stop(intr_addr);"													<< std::endl;
 	files_out	<< "}"																			<< std::endl << std::endl << std::endl;
@@ -1660,7 +1698,10 @@ void Code_Generator::Generate_Main_P2				(
 	files_out	<< "{"																			<< std::endl;
 	files_out	<< "\t// Nothing yet"															<< std::endl;
 	files_out	<< "\tunsigned int which = intr_addr & 0xF;"									<< std::endl;
-	files_out	<< "\tuart.fprint(\"[IRQ] DMA \%u requested an interrupt.\\n\", which);"		<< std::endl;
+	if (!minimal)
+		files_out	<< "\tuart.fprint(\"[IRQ] DMA \%u requested an interrupt.\\n\", which);"	<< std::endl;
+	else
+		files_out	<< "\tuart.fprint(\I-D\%u.\\n\", which);"									<< std::endl;
 	files_out	<< "\tDMA_CallBack(DMA_ZDBT_info[which]);"										<< std::endl;
 	files_out	<< "}"																			<< std::endl << std::endl << std::endl;
 	files_out	<< "void intr_PLANE_0	(unsigned int intr_addr)"								<< std::endl;
@@ -1668,32 +1709,40 @@ void Code_Generator::Generate_Main_P2				(
 	files_out	<< "\tunsigned int which = intr_addr & 0xF;"									<< std::endl;
 	files_out	<< "\tEXE_Done_Cntr++;"															<< std::endl;
 	files_out	<< "\tPE_CONT_PE_stop(PLANE_0, which);"											<< std::endl;
-	files_out	<< "\tuart.fprint(\"[IRQ] Plane 0,";
-	files_out	<< " PE \%u requested an interrupt.\\n\", which);"								<< std::endl;
+	if (!minimal)
+		files_out	<< "\tuart.fprint(\"[IRQ] Plane 0, PE \%u requested an interrupt.\\n\", which);"		 << std::endl;
+	else
+		files_out	<< "\tuart.fprint(\"I-P0-\%u.\\n\", which);"								<< std::endl;
 	files_out	<< "}"																			<< std::endl << std::endl << std::endl;
 	files_out	<< "void intr_PLANE_1	(unsigned int intr_addr)"								<< std::endl;
 	files_out	<< "{"																			<< std::endl;
 	files_out	<< "\tunsigned int which = intr_addr & 0xF;"									<< std::endl;
 	files_out	<< "\tEXE_Done_Cntr++;"															<< std::endl;
 	files_out	<< "\tPE_CONT_PE_stop(PLANE_1, which);"											<< std::endl;
-	files_out	<< "\tuart.fprint(\"[IRQ] Plane 1,";
-	files_out	<< " PE \%u requested an interrupt.\\n\", which);"								<< std::endl;
+	if (!minimal)
+		files_out	<< "\tuart.fprint(\"[IRQ] Plane 1, PE \%u requested an interrupt.\\n\", which);"		 << std::endl;
+	else
+		files_out	<< "\tuart.fprint(\"I-P1-\%u.\\n\", which);"								<< std::endl;
 	files_out	<< "}"																			<< std::endl << std::endl << std::endl;
 	files_out	<< "void intr_PLANE_2	(unsigned int intr_addr)"								<< std::endl;
 	files_out	<< "{"																			<< std::endl;
 	files_out	<< "\tunsigned int which = intr_addr & 0xF;"									<< std::endl;
 	files_out	<< "\tEXE_Done_Cntr++;"															<< std::endl;
 	files_out	<< "\tPE_CONT_PE_stop(PLANE_2, which);"											<< std::endl;
-	files_out	<< "\tuart.fprint(\"[IRQ] Plane 2,";
-	files_out	<< " PE \%u requested an interrupt.\\n\", which);"								<< std::endl;
+	if (!minimal)
+		files_out	<< "\tuart.fprint(\"[IRQ] Plane 2, PE \%u requested an interrupt.\\n\", which);"		 << std::endl;
+	else
+		files_out	<< "\tuart.fprint(\"I-P2-\%u.\\n\", which);"								<< std::endl;
 	files_out	<< "}"																			<< std::endl << std::endl << std::endl;
 	files_out	<< "void intr_PLANE_3	(unsigned int intr_addr)"								<< std::endl;
 	files_out	<< "{"																			<< std::endl;
 	files_out	<< "\tunsigned int which = intr_addr & 0xF;"									<< std::endl;
 	files_out	<< "\tEXE_Done_Cntr++;"															<< std::endl;
 	files_out	<< "\tPE_CONT_PE_stop(PLANE_3, which);"											<< std::endl;
-	files_out	<< "\tuart.fprint(\"[IRQ] Plane 3,";
-	files_out	<< " PE \%u requested an interrupt.\\n\", which);"								<< std::endl;
+	if (!minimal)
+		files_out	<< "\tuart.fprint(\"[IRQ] Plane 3, PE \%u requested an interrupt.\\n\", which);"		 << std::endl;
+	else
+		files_out	<< "\tuart.fprint(\"I-P3-\%u.\\n\", which);"								<< std::endl;
 	files_out	<< "}"																			<< std::endl << std::endl << std::endl;
 	files_out	<< "void DMA_CallBack	(unsigned int cntrol_word_ptr)"							<< std::endl;
 	files_out	<< "{"																			<< std::endl;

@@ -51,7 +51,8 @@ public:
 														NETWORK* network,
 														std::filesystem::path Mtr_fname,
 														std::filesystem::path Out_fname,
-														int verbose);
+														int verbose, 
+														bool minimal);
 
 	// Emit a spacing diagnostics report file.
 	void	Print_Spacing							(
@@ -141,7 +142,8 @@ private:
 														NETWORK* network,
 														std::filesystem::path Mtr_fname,
 														std::filesystem::path Out_fname,
-														int verbose);
+														int verbose,
+														bool minimal);
 
 	// Copy template source files from srce to dest	(overwrite if present).
 	void	Copy_File								(
@@ -150,24 +152,28 @@ private:
 
 	// Emit the first part of generated main.cpp	(includes globals and setup).
 	void	Generate_Main_P1						(
-														std::ofstream& files_out);
+														std::ofstream& files_out,
+														bool minimal);
 
 	// Emit "Platform_Execute_Layer_<lvl>" function body.
 	void	Generate_Platform_Execute_Layer_lvl		(
 														//Data_Logger* DataL,
 														std::ofstream& files_out,
-														size_t lvl);
+														size_t lvl,
+														bool minimal);
 
 	// Emit "Platform_Execute_Layer_<lvl>_BL<bline>" function body.
 	void	Generate_Platform_Execute_Layer_bl	 	(
 														Data_Logger* DataL,
 														std::ofstream& files_out,
 														size_t lvl,
-														size_t bline);
+														size_t bline,
+														bool minimal);
 
 	// Emit "Platform_Execute_BseLine" function body.
 	void	Generate_Platform_Execute_BseLine		(
-														std::ofstream& files_out);
+														std::ofstream& files_out,
+														bool minimal);
 
 	// Emit "Platform_Peripheral_Layer_<lvl>" function body.
 	void	Generate_Platform_Peripheral_Layer_lvl 	(
@@ -175,11 +181,13 @@ private:
 														Data_Logger* DataL,
 														NETWORK* network,
 														std::ofstream& files_out,
-														size_t lvl);
+														size_t lvl,
+														bool minimal);
 
 	// Emit the tail of generated main.cpp	(interrupt handlers and helpers).
 	void	Generate_Main_P2						(
-														std::ofstream& files_out);
+														std::ofstream& files_out,
+														bool minimal);
 
 	// adding necessary data for execution part to the Data.h and making its array
 	void	Generage_Data_Blocks_Exe_lvl_bline	 	(

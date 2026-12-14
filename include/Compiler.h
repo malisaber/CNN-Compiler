@@ -50,7 +50,8 @@ public:
 	// Compile 
 	void	Compile									(
 														int verbose, 
-														bool rearrange);
+														bool rearrange,
+														bool minimal);
 
 	// Rearrenges the dataset and weights
 	void	Rearreng_Data							(
@@ -119,7 +120,8 @@ private:
 
 	// Generats the code
 	void	Generate_Codes							(
-														int verbose);
+														int verbose,
+														bool minimal);
 
 	//// Initiating Data rearrengement engine
 	//void	DR_initiate								();
