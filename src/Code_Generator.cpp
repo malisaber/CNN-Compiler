@@ -1701,7 +1701,7 @@ void Code_Generator::Generate_Main_P2				(
 	if (!minimal)
 		files_out	<< "\tuart.fprint(\"[IRQ] DMA \%u requested an interrupt.\\n\", which);"	<< std::endl;
 	else
-		files_out	<< "\tuart.fprint(\I-D\%u.\\n\", which);"									<< std::endl;
+		files_out	<< "\tuart.fprint(\"I-D\%u.\\n\", which);"									<< std::endl;
 	files_out	<< "\tDMA_CallBack(DMA_ZDBT_info[which]);"										<< std::endl;
 	files_out	<< "}"																			<< std::endl << std::endl << std::endl;
 	files_out	<< "void intr_PLANE_0	(unsigned int intr_addr)"								<< std::endl;
